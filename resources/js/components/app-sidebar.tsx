@@ -1,5 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronsUpDown, LayoutDashboard, LogOut, type LucideIcon, Settings, ShieldCheck, Users } from 'lucide-react';
+import {
+    ChevronsUpDown,
+    History,
+    LayoutDashboard,
+    LogOut,
+    type LucideIcon,
+    Settings,
+    ShieldCheck,
+    Users,
+} from 'lucide-react';
 
 import { AppLogo } from '@/components/app-logo';
 import {
@@ -39,6 +48,7 @@ const platformItems: NavItem[] = [{ title: 'Dashboard', href: '/dashboard', icon
 const adminItems: NavItem[] = [
     { title: 'Overview', href: '/admin', icon: ShieldCheck, exact: true },
     { title: 'Users', href: '/admin/users', icon: Users },
+    { title: 'Activity', href: '/admin/activity', icon: History },
 ];
 
 export function AppSidebar() {

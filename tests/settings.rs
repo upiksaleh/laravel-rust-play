@@ -13,6 +13,8 @@ async fn the_settings_pages_render(app: Application) -> laravel::Result<()> {
         ("/settings/password", "settings/Password"),
         ("/settings/two-factor", "settings/TwoFactor"),
         ("/settings/api-tokens", "settings/ApiTokens"),
+        ("/settings/sessions", "settings/Sessions"),
+        ("/settings/activity", "settings/Activity"),
         ("/settings/appearance", "settings/Appearance"),
     ] {
         app.get(uri)

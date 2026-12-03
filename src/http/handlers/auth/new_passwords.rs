@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::handlers::auth::sessions;
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -31,6 +31,10 @@ pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Q
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<NewPassword>) -> laravel::Result<Redirect> {
     passwords.reset(&form.email, &form.token, &form.password).await?;
+
+    if let Some(user) = User::first_where(User::email.eq(&form.email)).await? {
+        Activity::record(&user, ActivityEvent::PasswordChanged).await?;
+    }
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset. Log in with your new password."))
 }

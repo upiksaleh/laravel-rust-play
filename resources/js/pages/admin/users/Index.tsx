@@ -180,7 +180,9 @@ export default function UsersIndex({ users, filters }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="hidden lg:table-cell">
-                                        {user.email_verified_at ? (
+                                        {user.suspended_at ? (
+                                            <Badge variant="destructive">Suspended</Badge>
+                                        ) : user.email_verified_at ? (
                                             <span className="text-muted-foreground">Verified</span>
                                         ) : (
                                             <Badge variant="destructive">Unverified</Badge>

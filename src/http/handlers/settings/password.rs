@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::validation::ValidatesRequest;
 
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
 
 #[laravel::input]
 pub struct FirstPassword {
@@ -33,16 +33,28 @@ pub async fn edit() -> Page {
     inertia::render("settings/Password", ())
 }
 
-pub async fn store(auth: Auth<User>, Valid(form): Valid<FirstPassword>) -> laravel::Result<Redirect> {
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    auth: Auth<User>,
+    Valid(form): Valid<FirstPassword>,
+) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
+
+    Activity::record(&user, ActivityEvent::PasswordChanged).await?;
 
     inertia::flash("toast", "Password set.")?;
 
     Ok(Redirect::back())
 }
 
-pub async fn update(auth: Auth<User>, Valid(form): Valid<PasswordUpdate>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    auth: Auth<User>,
+    Valid(form): Valid<PasswordUpdate>,
+) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
+
+    Activity::record(&user, ActivityEvent::PasswordChanged).await?;
 
     inertia::flash("toast", "Password updated. Your other sessions were logged out.")?;
 

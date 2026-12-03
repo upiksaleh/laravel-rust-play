@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
 use crate::support::two_factor;
 
 #[laravel::input]
@@ -30,6 +30,8 @@ pub async fn store(
         two_factor_confirmed_at: laravel::now(),
     })
     .await?;
+
+    Activity::record(&user, ActivityEvent::TwoFactorEnabled).await?;
 
     inertia::flash("recoveryCodes", recovery_codes)?;
 

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ApiToken, ApiTokenPolicy, User};
+use crate::models::{Activity, ActivityEvent, ApiToken, ApiTokenPolicy, User};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -54,6 +54,8 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let (_, plain_text) = ApiToken::issue(&user, &input.name, input.expiration.expires_at()).await?;
 
+    Activity::record(&user, ActivityEvent::ApiTokenCreated).await?;
+
     inertia::flash("apiToken", plain_text)?;
 
     Ok(redirect!(index))
@@ -63,6 +65,8 @@ pub async fn destroy(user: Authenticated<User>, token: ApiToken) -> laravel::Res
     user.authorize(ApiTokenPolicy::delete, &token).await?;
 
     token.delete().await?;
+
+    Activity::record(&user, ActivityEvent::ApiTokenDeleted).await?;
 
     inertia::flash("toast", "API token deleted.")?;
 

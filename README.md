@@ -11,9 +11,12 @@ A starter application for [Laravel for Rust](https://laravel.com/rust/docs) with
 - Two-factor authentication with an authenticator app, plus one-time recovery codes
 - Log in with Google, GitHub, or Microsoft
 - API tokens for the JSON API, with optional expiration
-- Settings for profile, avatar, password, signing out other sessions, deleting the account, and light or dark appearance
+- Settings for profile, avatar, password, deleting the account, and light or dark appearance
+- A list of signed-in devices, where users log out one device or all the others
+- A security activity log of logins, failed logins, and security changes, for each user and for administrators
 - A sidebar layout with breadcrumbs, toasts, and a persisted collapsed state
 - Admin area for administrators: user statistics and user management with search, role filter, sorting, and pagination
+- Suspending users, and impersonating members to see the app as they do
 - Roles stored on the `users` table and enforced by `UserPolicy`
 - Feature tests for every route
 
@@ -76,6 +79,18 @@ Add routes inside the `Authenticate::via::<ApiTokens>()` group in `src/routes/ap
 Users upload an avatar under **Settings → Profile**. The image must be a JPEG, PNG, GIF, BMP, or WebP file of up to 2 MB. It is stored on the `public` disk under `avatars/` with a random name, and served from `/storage`. Replacing or removing an avatar, or deleting the user, deletes the old file.
 
 If you move the `public` disk to a bucket, change `serialize_avatar_url` in `src/models/user.rs` to build the bucket's URL.
+
+## Sessions and activity
+
+**Settings → Sessions** lists the browsers and devices signed in to the account, read from the `sessions` table. It needs the default `SESSION_DRIVER=database`. Pages and URLs name each session by a SHA-256 hash of its ID, because the ID itself is a credential. Logging out one device also clears the user's remember token, so a "remember me" cookie can't sign that device back in. Other devices stay signed in but must log in again once their session expires.
+
+Logins, failed logins, password changes, two-factor changes, API token changes, and session logouts are stored in the `activities` table with the IP address and user agent. Users see what they did themselves under **Settings → Activity**. Administrators see every entry under **Administration → Activity**, including the actions they took on other accounts. Record a new kind of entry by adding a variant to `ActivityEvent` and calling `Activity::record` from the handler. Entries are kept until the user is deleted.
+
+## Suspending and impersonating users
+
+Administrators suspend a user from the user's edit page. A suspended user can't log in, is logged out on their next request, and their API tokens stop working. Lifting the suspension restores access without changing anything else.
+
+Administrators can also impersonate a member from the same page to see the app as that member does. A banner shows while impersonating, with a button to return to the administrator's account. Administrators can't impersonate other administrators or suspended users. Starting and stopping, and every action taken while impersonating, appear in the activity log under the administrator's name.
 
 ## Testing
 

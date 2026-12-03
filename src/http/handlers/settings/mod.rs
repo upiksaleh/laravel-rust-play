@@ -1,5 +1,7 @@
+pub mod activities;
 pub mod api_tokens;
 pub mod avatar;
+pub mod browser_sessions;
 pub mod other_sessions;
 pub mod password;
 pub mod profile;

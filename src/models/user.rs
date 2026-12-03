@@ -41,6 +41,7 @@ pub struct User {
     pub provider_id: Option<String>,
     #[serde(rename = "avatar_url", serialize_with = "serialize_avatar_url")]
     pub avatar_path: Option<String>,
+    pub suspended_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -56,6 +57,10 @@ impl User {
 
     pub fn has_two_factor(&self) -> bool {
         self.two_factor_confirmed_at.is_some()
+    }
+
+    pub fn is_suspended(&self) -> bool {
+        self.suspended_at.is_some()
     }
 
     pub async fn verify_two_factor_code(&self, code: &str) -> laravel::Result<bool> {
@@ -126,6 +131,30 @@ impl UserPolicy {
             Access::allow()
         }
     }
+
+    pub fn suspend(user: &User, target: &User) -> Access {
+        if !user.is_admin() {
+            Access::deny("This action is unauthorized.")
+        } else if user.id == target.id {
+            Access::deny("You can't suspend your own account.")
+        } else {
+            Access::allow()
+        }
+    }
+
+    pub fn impersonate(user: &User, target: &User) -> Access {
+        if !user.is_admin() {
+            Access::deny("This action is unauthorized.")
+        } else if user.id == target.id {
+            Access::deny("You can't impersonate yourself.")
+        } else if target.is_admin() {
+            Access::deny("You can't impersonate another administrator.")
+        } else if target.is_suspended() {
+            Access::deny("You can't impersonate a suspended user.")
+        } else {
+            Access::allow()
+        }
+    }
 }
 
 #[factory(User)]
@@ -147,6 +176,10 @@ impl UserFactory {
 
     pub fn admin(self) -> Self {
         self.state(|user, _| user.role(Role::Admin))
+    }
+
+    pub fn suspended(self) -> Self {
+        self.state(|user, _| user.suspended_at(laravel::now()))
     }
 
     pub fn with_two_factor(self) -> Self {

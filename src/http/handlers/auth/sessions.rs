@@ -7,7 +7,8 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::config::auth::AuthFeatures;
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
+use crate::support::impersonation;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -39,6 +40,10 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
         rate_limit::hit(&key, limit).await?;
 
+        if let Some(user) = User::first_where(User::email.eq(&login.email)).await? {
+            Activity::record(&user, ActivityEvent::LoginFailed).await?;
+        }
+
         invalid!(email => "These credentials do not match our records.");
     };
 
@@ -47,7 +52,14 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
     super::log_in(&auth, &session, &user, login.remember).await
 }
 
-pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
+pub async fn destroy(auth: Auth<User>, session: Session) -> laravel::Result<Redirect> {
+    // An impersonating administrator logs out of their own account, leaving the user's remember cookies alone...
+    impersonation::stop(&auth, &session).await?;
+
+    if let Some(user) = auth.user().await? {
+        Activity::record(&user, ActivityEvent::LoggedOut).await?;
+    }
+
     auth.logout().await?;
 
     inertia::clear_history()?;

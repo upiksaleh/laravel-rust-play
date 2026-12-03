@@ -4,8 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::auth::sessions;
-use crate::http::handlers::dashboard;
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -32,23 +31,27 @@ pub async fn store(
         return Ok(redirect!(sessions::create));
     };
 
-    if let Some(recovery_code) = &form.recovery_code {
-        if !user.redeem_recovery_code(recovery_code).await? {
-            invalid!(recovery_code => "The recovery code is invalid.");
+    let verified = match &form.recovery_code {
+        Some(recovery_code) => user.redeem_recovery_code(recovery_code).await?,
+        None => {
+            user.verify_two_factor_code(form.code.as_deref().unwrap_or_default())
+                .await?
         }
-    } else if !user
-        .verify_two_factor_code(form.code.as_deref().unwrap_or_default())
-        .await?
-    {
-        invalid!(code => "The code is invalid.");
+    };
+
+    if !verified {
+        Activity::record(&user, ActivityEvent::LoginFailed).await?;
+
+        match form.recovery_code {
+            Some(_) => invalid!(recovery_code => "The recovery code is invalid."),
+            None => invalid!(code => "The code is invalid."),
+        }
     }
 
     let remember = session.pull("login.remember").unwrap_or(false);
     session.forget("login.id");
 
-    auth.login(&user).remember(remember).await?;
-
-    Ok(Redirect::intended(dashboard::show, ()))
+    super::complete_login(&auth, &user, remember).await
 }
 
 async fn pending_user(session: &Session) -> laravel::Result<Option<User>> {

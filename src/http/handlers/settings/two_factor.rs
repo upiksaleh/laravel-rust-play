@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::json;
 
-use crate::models::User;
+use crate::models::{Activity, ActivityEvent, User};
 use crate::support::two_factor;
 
 #[laravel::input]
@@ -59,6 +59,8 @@ pub async fn destroy(
         two_factor_confirmed_at: None::<Timestamp>,
     })
     .await?;
+
+    Activity::record(&user, ActivityEvent::TwoFactorDisabled).await?;
 
     inertia::flash("toast", "Two-factor authentication turned off.")?;
 

@@ -8,7 +8,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Role, User, UserPolicy};
+use crate::models::{Activity, ActivityEvent, Role, User, UserPolicy};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -121,12 +121,19 @@ pub async fn edit(admin: Authenticated<User>, user: User) -> laravel::Result<Pag
     admin.authorize(UserPolicy::update, &user).await?;
 
     let can_delete = admin.can(UserPolicy::delete, &user).await?;
+    let can_suspend = admin.can(UserPolicy::suspend, &user).await?;
+    let can_impersonate = admin.can(UserPolicy::impersonate, &user).await?;
 
     head::merge(Head::new().title(&user.name));
 
     Ok(inertia::render(
         "admin/users/Edit",
-        props! { user, canDelete => can_delete },
+        props! {
+            user,
+            canDelete => can_delete,
+            canSuspend => can_suspend,
+            canImpersonate => can_impersonate,
+        },
     ))
 }
 
@@ -152,6 +159,10 @@ pub async fn update(
     }
 
     update.await?;
+
+    if input.password.is_some() {
+        Activity::record_by(&admin, &user, ActivityEvent::PasswordChanged).await?;
+    }
 
     inertia::flash("toast", "User updated.")?;
 

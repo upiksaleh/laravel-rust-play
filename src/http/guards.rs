@@ -25,6 +25,8 @@ impl RequestGuard for ApiTokens {
 
         token.update().last_used_at(laravel::now()).await?;
 
-        User::find(token.user_id).await
+        let user = User::find(token.user_id).await?;
+
+        Ok(user.filter(|user| !user.is_suspended()))
     }
 }

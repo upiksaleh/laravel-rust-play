@@ -14,6 +14,8 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
         { title: 'Password', href: '/settings/password' },
         ...(props.features.twoFactor ? [{ title: 'Two-factor', href: '/settings/two-factor' }] : []),
         { title: 'API tokens', href: '/settings/api-tokens' },
+        { title: 'Sessions', href: '/settings/sessions' },
+        { title: 'Activity', href: '/settings/activity' },
         { title: 'Appearance', href: '/settings/appearance' },
     ];
 

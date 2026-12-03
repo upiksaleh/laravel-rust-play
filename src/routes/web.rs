@@ -4,13 +4,14 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::admin::{self, users};
+use crate::http::handlers::admin::{self, impersonations, user_suspensions, users};
 use crate::http::handlers::auth::{
     email_verification, email_verification_links, new_passwords, password_reset_links, registrations, sessions,
     social_logins, two_factor_challenges,
 };
 use crate::http::handlers::settings::{
-    api_tokens, avatar, other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
+    activities, api_tokens, avatar, browser_sessions, other_sessions, password, profile, recovery_codes, two_factor,
+    two_factor_confirmations,
 };
 use crate::http::handlers::{dashboard, welcome};
 use crate::http::middleware::{ensure_social_provider_is_offered, ensure_two_factor_is_enabled};
@@ -60,6 +61,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
+        route.delete("/impersonation", impersonations::destroy);
 
         route
             .get("/verify-email", email_verification::show)
@@ -89,7 +91,15 @@ pub fn routes(route: &mut Router) {
             route.post("/password", password::store);
             route.put("/password", password::update);
 
+            route
+                .get("/sessions", browser_sessions::index)
+                .with_head(Head::new().title("Sessions"));
             route.delete("/sessions", other_sessions::destroy);
+            route.delete("/sessions/{session}", browser_sessions::destroy);
+
+            route
+                .get("/activity", activities::index)
+                .with_head(Head::new().title("Activity"));
 
             route.middleware(ensure_two_factor_is_enabled).group(|route| {
                 route
@@ -122,6 +132,14 @@ pub fn routes(route: &mut Router) {
                 .prefix("/admin")
                 .group(|route| {
                     resource!(users).with_head(Head::new().title("Users"));
+
+                    route.post("/users/{user}/suspension", user_suspensions::store);
+                    route.delete("/users/{user}/suspension", user_suspensions::destroy);
+                    route.post("/users/{user}/impersonation", impersonations::store);
+
+                    route
+                        .get("/activity", admin::activities::index)
+                        .with_head(Head::new().title("Activity"));
                 });
 
             route
