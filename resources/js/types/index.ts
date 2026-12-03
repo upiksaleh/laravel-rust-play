@@ -8,6 +8,7 @@ export interface User {
     role: Role;
     two_factor_confirmed_at: string | null;
     provider: string | null;
+    avatar_url: string | null;
     created_at: string;
     updated_at: string;
 }

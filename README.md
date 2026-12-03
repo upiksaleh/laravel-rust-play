@@ -11,7 +11,7 @@ A starter application for [Laravel for Rust](https://laravel.com/rust/docs) with
 - Two-factor authentication with an authenticator app, plus one-time recovery codes
 - Log in with Google, GitHub, or Microsoft
 - API tokens for the JSON API, with optional expiration
-- Settings for profile, password, signing out other sessions, deleting the account, and light or dark appearance
+- Settings for profile, avatar, password, signing out other sessions, deleting the account, and light or dark appearance
 - A sidebar layout with breadcrumbs, toasts, and a persisted collapsed state
 - Admin area for administrators: user statistics and user management with search, role filter, sorting, and pagination
 - Roles stored on the `users` table and enforced by `UserPolicy`
@@ -71,6 +71,12 @@ curl -H "Accept: application/json" -H "Authorization: Bearer <token>" http://127
 
 Add routes inside the `Authenticate::via::<ApiTokens>()` group in `src/routes/api.rs` to protect them with tokens. Handlers in that group read the user with `Authenticated<User>`, as web handlers do. Each user gets 60 requests per minute across those routes.
 
+## Avatars
+
+Users upload an avatar under **Settings → Profile**. The image must be a JPEG, PNG, GIF, BMP, or WebP file of up to 2 MB. It is stored on the `public` disk under `avatars/` with a random name, and served from `/storage`. Replacing or removing an avatar, or deleting the user, deletes the old file.
+
+If you move the `public` disk to a bucket, change `serialize_avatar_url` in `src/models/user.rs` to build the bucket's URL.
+
 ## Testing
 
 The Rust tests need the PostgreSQL database from `DATABASE_URL`, and each test runs on its own copy of it.
@@ -88,7 +94,7 @@ npm run check
 | --- | --- |
 | `src/routes/web.rs` | Every web route and the middleware that guards it |
 | `src/http/handlers/auth/` | Login, registration, password reset, email verification, the two-factor challenge, and social login |
-| `src/http/handlers/settings/` | Profile, password, other-session, two-factor, and API token handlers |
+| `src/http/handlers/settings/` | Profile, avatar, password, other-session, two-factor, and API token handlers |
 | `src/config/auth.rs` | The `TWO_FACTOR_ENABLED` and `SOCIAL_LOGIN_PROVIDERS` settings |
 | `src/support/two_factor.rs` | Authenticator secrets, codes, QR codes, and recovery codes |
 | `src/routes/api.rs` | API routes, guarded by API tokens |
@@ -96,6 +102,7 @@ npm run check
 | `src/models/api_token.rs` | `ApiToken` and `ApiTokenPolicy` |
 | `src/http/handlers/admin/` | Admin overview and user management |
 | `src/models/user.rs` | `User`, `Role`, `UserPolicy`, and `UserFactory` |
+| `src/listeners/mod.rs` | Deletes avatar files that are replaced, removed, or belong to a deleted user |
 | `src/console/promote_user.rs` | The `user:promote` command |
 | `resources/js/pages/` | Inertia pages, grouped as `auth/`, `settings/`, and `admin/` |
 | `resources/js/layouts/` | App, auth, and settings layouts. `resources/js/app.tsx` picks one by page name |

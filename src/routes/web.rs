@@ -10,7 +10,7 @@ use crate::http::handlers::auth::{
     social_logins, two_factor_challenges,
 };
 use crate::http::handlers::settings::{
-    api_tokens, other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
+    api_tokens, avatar, other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
 };
 use crate::http::handlers::{dashboard, welcome};
 use crate::http::middleware::{ensure_social_provider_is_offered, ensure_two_factor_is_enabled};
@@ -79,6 +79,9 @@ pub fn routes(route: &mut Router) {
                 .with_head(Head::new().title("Profile"));
             route.patch("/profile", profile::update);
             route.delete("/profile", profile::destroy);
+
+            route.put("/avatar", avatar::update);
+            route.delete("/avatar", avatar::destroy);
 
             route
                 .get("/password", password::edit)

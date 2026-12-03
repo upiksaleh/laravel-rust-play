@@ -7,7 +7,7 @@ use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 
 use crate::support::two_factor;
 
@@ -39,6 +39,8 @@ pub struct User {
     pub provider: Option<Provider>,
     #[serde(skip)]
     pub provider_id: Option<String>,
+    #[serde(rename = "avatar_url", serialize_with = "serialize_avatar_url")]
+    pub avatar_path: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -84,6 +86,13 @@ impl User {
 
         Ok(true)
     }
+}
+
+// Avatars live on the public disk, which Laravel serves from `/storage`...
+fn serialize_avatar_url<S: Serializer>(path: &Option<String>, serializer: S) -> Result<S::Ok, S::Error> {
+    path.as_ref()
+        .map(|path| format!("/storage/{path}"))
+        .serialize(serializer)
 }
 
 impl From<&User> for Address {
