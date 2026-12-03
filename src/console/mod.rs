@@ -1,4 +1,5 @@
 mod inspire;
+mod promote_user;
 
 use laravel::schedule::{self, Schedule};
 

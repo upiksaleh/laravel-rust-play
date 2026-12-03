@@ -1,10 +1,20 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Access, Authenticatable, MustVerifyEmail, RememberToken, policy};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Admin,
+    Member,
+}
 
 #[model]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: u64,
     pub name: String,
@@ -12,10 +22,51 @@ pub struct User {
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
+    #[default]
+    pub role: Role,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    pub fn is_admin(&self) -> bool {
+        self.role == Role::Admin
+    }
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
+    }
+}
+
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn update(user: &User, _target: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn delete(user: &User, target: &User) -> Access {
+        if !user.is_admin() {
+            Access::deny("This action is unauthorized.")
+        } else if user.id == target.id {
+            Access::deny("You can't delete your own account from the admin area.")
+        } else {
+            Access::allow()
+        }
+    }
 }
 
 #[factory(User)]
@@ -33,5 +84,9 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn admin(self) -> Self {
+        self.state(|user, _| user.role(Role::Admin))
     }
 }

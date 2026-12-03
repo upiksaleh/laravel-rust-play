@@ -1,34 +1,72 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# laravel-rust-play
 
-## About Laravel
+A starter application for [Laravel for Rust](https://laravel.com/rust/docs) with authentication, account settings, and a small admin area already built. The frontend uses Inertia, React, TypeScript, Tailwind, and [shadcn/ui](https://ui.shadcn.com).
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+> Laravel for Rust is in beta. Releases before 1.0 may change APIs, so this project may need updates when you upgrade `laravel-rust`.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Log in, register, log out, and "remember me", with throttled login attempts
+- Password reset and email verification
+- Settings for profile, password, signing out other sessions, deleting the account, and light or dark appearance
+- A sidebar layout with breadcrumbs, toasts, and a persisted collapsed state
+- Admin area for administrators: user statistics and user management with search, role filter, sorting, and pagination
+- Roles stored on the `users` table and enforced by `UserPolicy`
+- Feature tests for every route
 
-## Learning Laravel
+## Requirements
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+- Rust 1.99 or later
+- Node.js 22.18+ or 24.11+
+- PostgreSQL (SQLite and MySQL also work, see the [installation guide](https://laravel.com/rust/docs/installation#databases-and-migrations))
+- The [Laravel CLI](https://laravel.com/rust/docs/installation#installing-the-laravel-cli), or use `cargo run --` in place of `laravel`
 
-## Code of Conduct
+## Getting started
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```shell
+cp .env.example .env
+laravel key:generate
+npm install
+laravel migrate --seed
+laravel dev
+```
 
-## Security Vulnerabilities
+Open http://127.0.0.1:8000 and log in as `test@example.com` with the password `password`. The seeder makes this user an administrator and adds 24 sample members.
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+New sign-ups get the `member` role. To make an existing user an administrator:
+
+```shell
+laravel user:promote someone@example.com
+```
+
+With the default `MAIL_MAILER=log`, verification and password reset emails are written to the log output of `laravel dev` instead of being sent. Set up [a mailer](https://laravel.com/rust/docs/mail) before deploying.
+
+## Testing
+
+The Rust tests need the PostgreSQL database from `DATABASE_URL`, and each test runs on its own copy of it.
+
+```shell
+cargo test
+cargo clippy --all-targets -- -D warnings
+npm run types:check
+npm run check
+```
+
+## Where things live
+
+| Path | Contents |
+| --- | --- |
+| `src/routes/web.rs` | Every web route and the middleware that guards it |
+| `src/http/handlers/auth/` | Login, registration, password reset, and email verification |
+| `src/http/handlers/settings/` | Profile, password, and other-session handlers |
+| `src/http/handlers/admin/` | Admin overview and user management |
+| `src/models/user.rs` | `User`, `Role`, `UserPolicy`, and `UserFactory` |
+| `src/console/promote_user.rs` | The `user:promote` command |
+| `resources/js/pages/` | Inertia pages, grouped as `auth/`, `settings/`, and `admin/` |
+| `resources/js/layouts/` | App, auth, and settings layouts. `resources/js/app.tsx` picks one by page name |
+| `resources/js/components/ui/` | shadcn/ui components. Add more with `npx shadcn@latest add <component>` |
+| `tests/` | Feature tests |
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Released under the [MIT license](LICENSE.md).
