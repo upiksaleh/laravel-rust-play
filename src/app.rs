@@ -3,6 +3,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
+use crate::config::proxies::Proxies;
 use crate::http::middleware::{
     HandleInertiaRequests, add_activity_origin, example_middleware, log_out_suspended_users,
 };
@@ -23,8 +24,14 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
             middleware.replace(EncryptCookies::except(["sidebar_state"]));
+
+            // An empty list keeps the framework's default, which trusts every proxy on Laravel Cloud...
+            let proxies = &config.section::<Proxies>().trusted;
+            if !proxies.is_empty() {
+                middleware.trust_proxies(proxies);
+            }
 
             middleware.web(|web| {
                 web.append(add_activity_origin)

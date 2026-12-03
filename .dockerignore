@@ -1,0 +1,16 @@
+.git
+.github
+.agents
+.env
+.env.*
+.cargo/config.local.toml
+target
+node_modules
+.vite
+public/build
+public/hot
+bootstrap/ssr
+storage
+Dockerfile
+compose.yaml
+Caddyfile

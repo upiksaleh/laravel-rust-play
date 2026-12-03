@@ -19,6 +19,7 @@ A starter application for [Laravel for Rust](https://laravel.com/rust/docs) with
 - Suspending users, and impersonating members to see the app as they do
 - Roles stored on the `users` table and enforced by `UserPolicy`
 - Feature tests for every route
+- A production Docker image, with a Compose setup that adds PostgreSQL, a queue worker, the scheduler, and automatic HTTPS
 
 ## Requirements
 
@@ -92,6 +93,72 @@ Administrators suspend a user from the user's edit page. A suspended user can't 
 
 Administrators can also impersonate a member from the same page to see the app as that member does. A banner shows while impersonating, with a button to return to the administrator's account. Administrators can't impersonate other administrators or suspended users. Starting and stopping, and every action taken while impersonating, appear in the activity log under the administrator's name.
 
+## Deploying with Docker
+
+The `Dockerfile` builds one image with the release binary, the built frontend assets, and the views. `compose.yaml` runs that image on a single server next to PostgreSQL and [Caddy](https://caddyserver.com), which gets and renews an HTTPS certificate for your domain.
+
+| Service | What it runs |
+| --- | --- |
+| `app` | The web server |
+| `queue` | `queue:work`, for queued jobs |
+| `scheduler` | `schedule:work`, which runs the tasks in `src/console/mod.rs` when they're due |
+| `migrate` | `migrate --force`, on every `docker compose up`, before the services above start |
+| `db` | PostgreSQL 18 |
+| `caddy` | HTTPS on ports 80 and 443, passing requests to `app` |
+
+The server needs Docker with the Compose and Buildx plugins, which Docker Desktop and Docker's Engine packages include. Point your domain's DNS at the server, copy the repository there, and create `.env`:
+
+```shell
+cp .env.example .env
+```
+
+Set `APP_URL` to your site's address, such as `https://example.com`, with no port or path. Caddy serves the site at that address. To try it on your own machine, use `http://localhost`.
+
+Set `DB_PASSWORD` too. It goes into `DATABASE_URL`, so keep it to letters and digits, such as the output of `openssl rand -hex 24`. Compose builds `DATABASE_URL` itself, and always runs the app with `APP_ENV=production` and `APP_DEBUG=false`, whatever `.env` says.
+
+Build the image and generate a key:
+
+```shell
+docker compose build
+docker compose run --rm --no-deps app key:generate --show
+```
+
+Put the key in `APP_KEY` in `.env`, then start everything:
+
+```shell
+docker compose up -d
+```
+
+Register an account on the site, then make it an administrator:
+
+```shell
+docker compose exec app laravel-rust-play user:promote you@example.com
+```
+
+> [!WARNING]
+> Don't seed a production database. The seeder creates an administrator named `test@example.com` with the password `password`.
+
+To deploy a new version, pull it and rebuild. Compose runs the new migrations, then restarts the app, the worker, and the scheduler. The site is down for a few seconds while the app restarts.
+
+```shell
+git pull
+docker compose up -d --build
+```
+
+The database lives in the `postgres` volume, and uploaded avatars in the `storage` volume. Back up both. `docker compose down -v` deletes them.
+
+Before going live, also set up [a mailer](https://laravel.com/rust/docs/mail) in `.env`, since `MAIL_MAILER=log` only writes emails to the container logs. Read those logs with `docker compose logs -f app queue`. The image doesn't include Inertia server-side rendering.
+
+### Trusted proxies
+
+`compose.yaml` sets `TRUSTED_PROXIES=*`. That is safe only because `app` publishes no port, so every request comes through Caddy, and Caddy replaces any `X-Forwarded-For` header a client sends.
+
+If you use your own load balancer instead of Caddy, remove the `caddy` service, publish port 8000 from `app`, and set `TRUSTED_PROXIES` in `compose.yaml` to your load balancer's address or network. Without a trusted proxy, every request seems to come from the load balancer, so the login throttle and the activity log see one IP address for everyone.
+
+### Other container platforms
+
+On platforms such as Kubernetes, Fly.io, or Railway, use the image without `compose.yaml`. Run `migrate --force` before each release, and run `queue:work` and `schedule:work` as their own processes from the same image. The image listens on port 8000 and answers health checks at `/up`. Container storage on these platforms is usually lost on each deploy, so keep avatars in a bucket, as the [Avatars](#avatars) section describes.
+
 ## Testing
 
 The Rust tests need the PostgreSQL database from `DATABASE_URL`, and each test runs on its own copy of it.
@@ -122,6 +189,8 @@ npm run check
 | `resources/js/pages/` | Inertia pages, grouped as `auth/`, `settings/`, and `admin/` |
 | `resources/js/layouts/` | App, auth, and settings layouts. `resources/js/app.tsx` picks one by page name |
 | `resources/js/components/ui/` | shadcn/ui components. Add more with `npx shadcn@latest add <component>` |
+| `src/config/proxies.rs` | The `TRUSTED_PROXIES` setting |
+| `Dockerfile`, `compose.yaml`, `Caddyfile` | The production image, and the services that run it on one server |
 | `tests/` | Feature tests |
 
 ## License

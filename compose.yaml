@@ -1,0 +1,87 @@
+x-app: &app
+    build: .
+    image: laravel-rust-play
+    init: true
+    restart: unless-stopped
+    # Longer than SERVER_SHUTDOWN_TIMEOUT, so in-flight requests and jobs finish before the container is killed.
+    stop_grace_period: 30s
+    env_file: .env
+    environment:
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        DATABASE_URL: postgres://laravel:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/laravel
+        # Only Caddy can reach the app, and Caddy replaces any X-Forwarded-For header a client sends.
+        TRUSTED_PROXIES: '*'
+    volumes:
+        - storage:/app/storage/app
+
+services:
+    app:
+        <<: *app
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    queue:
+        <<: *app
+        command: ['queue:work']
+        healthcheck:
+            disable: true
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        healthcheck:
+            disable: true
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+    migrate:
+        <<: *app
+        command: ['migrate', '--force']
+        restart: 'no'
+        healthcheck:
+            disable: true
+        depends_on:
+            db:
+                condition: service_healthy
+
+    db:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: laravel
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+            POSTGRES_DB: laravel
+        volumes:
+            - postgres:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'laravel', '-d', 'laravel']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        environment:
+            APP_URL: ${APP_URL:?Set APP_URL in .env}
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy:/data
+        depends_on:
+            app:
+                condition: service_healthy
+
+volumes:
+    storage:
+    postgres:
+    caddy:
