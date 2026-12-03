@@ -1,3 +1,4 @@
+pub mod api_tokens;
 pub mod other_sessions;
 pub mod password;
 pub mod profile;

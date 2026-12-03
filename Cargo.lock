@@ -2597,11 +2597,13 @@ dependencies = [
 name = "laravel-rust-play"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "laravel-rust",
  "mimalloc",
  "qrcode",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "totp-rs",

@@ -10,7 +10,7 @@ use crate::http::handlers::auth::{
     social_logins, two_factor_challenges,
 };
 use crate::http::handlers::settings::{
-    other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
+    api_tokens, other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
 };
 use crate::http::handlers::{dashboard, welcome};
 use crate::http::middleware::{ensure_social_provider_is_offered, ensure_two_factor_is_enabled};
@@ -97,6 +97,12 @@ pub fn routes(route: &mut Router) {
                 route.post("/two-factor/confirmation", two_factor_confirmations::store);
                 route.post("/two-factor/recovery-codes", recovery_codes::store);
             });
+
+            route
+                .get("/api-tokens", api_tokens::index)
+                .with_head(Head::new().title("API tokens"));
+            route.post("/api-tokens", api_tokens::store);
+            route.delete("/api-tokens/{api_token}", api_tokens::destroy);
 
             route
                 .inertia("/appearance", "settings/Appearance")
