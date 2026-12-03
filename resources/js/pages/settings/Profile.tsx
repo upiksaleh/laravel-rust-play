@@ -3,6 +3,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { Heading } from '@/components/heading';
 import { PasswordConfirmDialog } from '@/components/password-confirm-dialog';
 import { TextField } from '@/components/text-field';
+import { TextLink } from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -10,7 +11,7 @@ import { useUser } from '@/hooks/use-user';
 
 export default function Profile() {
     const user = useUser();
-    const { status } = usePage().props;
+    const { status, auth } = usePage().props;
 
     return (
         <>
@@ -71,17 +72,23 @@ export default function Profile() {
                     title="Delete account"
                     description="This permanently removes your account and everything tied to it."
                 />
-                <div>
-                    <PasswordConfirmDialog
-                        trigger={<Button variant="destructive">Delete account</Button>}
-                        title="Delete your account?"
-                        description="This can't be undone. Enter your password to confirm."
-                        action="/settings/profile"
-                        method="delete"
-                        confirmLabel="Delete account"
-                        destructive
-                    />
-                </div>
+                {auth.hasPassword ? (
+                    <div>
+                        <PasswordConfirmDialog
+                            trigger={<Button variant="destructive">Delete account</Button>}
+                            title="Delete your account?"
+                            description="This can't be undone. Enter your password to confirm."
+                            action="/settings/profile"
+                            method="delete"
+                            confirmLabel="Delete account"
+                            destructive
+                        />
+                    </div>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        <TextLink href="/settings/password">Set a password</TextLink> before you delete your account.
+                    </p>
+                )}
             </section>
         </>
     );

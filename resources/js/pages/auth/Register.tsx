@@ -1,12 +1,13 @@
 import { Form } from '@inertiajs/react';
 
+import { SocialLoginButtons } from '@/components/social-login-buttons';
 import { TextField } from '@/components/text-field';
 import { TextLink } from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 
-export default function Register() {
+export default function Register({ socialProviders }: { socialProviders: string[] }) {
     return (
         <Form action="/register" method="post" resetOnError={['password', 'password_confirmation']}>
             {({ errors, processing }) => (
@@ -41,6 +42,7 @@ export default function Register() {
                         {processing && <Spinner />}
                         Create account
                     </Button>
+                    <SocialLoginButtons providers={socialProviders} />
                     <p className="text-center text-sm text-muted-foreground">
                         Already have an account? <TextLink href="/login">Log in</TextLink>
                     </p>

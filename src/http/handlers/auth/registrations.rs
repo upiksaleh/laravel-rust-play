@@ -1,9 +1,11 @@
 use laravel::auth::{Auth, EmailVerification};
+use laravel::config::Section;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
+use crate::config::auth::AuthFeatures;
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
@@ -19,8 +21,11 @@ pub struct Registration {
     password: Password,
 }
 
-pub async fn create() -> Page {
-    inertia::render("auth/Register", ())
+pub async fn create(features: Section<AuthFeatures>) -> Page {
+    inertia::render(
+        "auth/Register",
+        props! { socialProviders => &features.social_providers },
+    )
 }
 
 pub async fn store(

@@ -23,6 +23,8 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            ("SOCIAL_LOGIN_PROVIDERS", "github,google"),
+            ("TWO_FACTOR_ENABLED", "true"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

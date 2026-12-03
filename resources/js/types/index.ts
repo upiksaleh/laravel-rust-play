@@ -6,6 +6,8 @@ export interface User {
     email: string;
     email_verified_at: string | null;
     role: Role;
+    two_factor_confirmed_at: string | null;
+    provider: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -41,13 +43,16 @@ declare module '@inertiajs/core' {
             name: string;
             auth: {
                 user: User | null;
+                hasPassword: boolean;
                 can: { manageUsers: boolean };
             };
+            features: { twoFactor: boolean };
             status: string | null;
             sidebarOpen: boolean;
         };
         flashDataType: {
             toast?: string;
+            recoveryCodes?: string[];
         };
     }
 }

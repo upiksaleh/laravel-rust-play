@@ -7,9 +7,13 @@ use laravel::routing::resource;
 use crate::http::handlers::admin::{self, users};
 use crate::http::handlers::auth::{
     email_verification, email_verification_links, new_passwords, password_reset_links, registrations, sessions,
+    social_logins, two_factor_challenges,
 };
-use crate::http::handlers::settings::{other_sessions, password, profile};
+use crate::http::handlers::settings::{
+    other_sessions, password, profile, recovery_codes, two_factor, two_factor_confirmations,
+};
 use crate::http::handlers::{dashboard, welcome};
+use crate::http::middleware::{ensure_social_provider_is_offered, ensure_two_factor_is_enabled};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -38,6 +42,20 @@ pub fn routes(route: &mut Router) {
             .get("/reset-password/{token}", new_passwords::create)
             .with_head(Head::new().title("Reset password"));
         route.post("/reset-password", new_passwords::store);
+
+        route.middleware(ensure_two_factor_is_enabled).group(|route| {
+            route
+                .get("/two-factor-challenge", two_factor_challenges::create)
+                .with_head(Head::new().title("Two-factor authentication"));
+            route
+                .post("/two-factor-challenge", two_factor_challenges::store)
+                .middleware(Throttle::per_minute(5).bucket("two-factor-challenges"));
+        });
+
+        route.middleware(ensure_social_provider_is_offered).group(|route| {
+            route.get("/auth/{provider}/redirect", social_logins::create);
+            route.get("/auth/{provider}/callback", social_logins::store);
+        });
     });
 
     route.middleware(Authenticate).group(|route| {
@@ -65,9 +83,20 @@ pub fn routes(route: &mut Router) {
             route
                 .get("/password", password::edit)
                 .with_head(Head::new().title("Password"));
+            route.post("/password", password::store);
             route.put("/password", password::update);
 
             route.delete("/sessions", other_sessions::destroy);
+
+            route.middleware(ensure_two_factor_is_enabled).group(|route| {
+                route
+                    .get("/two-factor", two_factor::edit)
+                    .with_head(Head::new().title("Two-factor authentication"));
+                route.post("/two-factor", two_factor::store);
+                route.delete("/two-factor", two_factor::destroy);
+                route.post("/two-factor/confirmation", two_factor_confirmations::store);
+                route.post("/two-factor/recovery-codes", recovery_codes::store);
+            });
 
             route
                 .inertia("/appearance", "settings/Appearance")

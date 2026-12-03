@@ -11,6 +11,7 @@ async fn the_settings_pages_render(app: Application) -> laravel::Result<()> {
     for (uri, component) in [
         ("/settings/profile", "settings/Profile"),
         ("/settings/password", "settings/Password"),
+        ("/settings/two-factor", "settings/TwoFactor"),
         ("/settings/appearance", "settings/Appearance"),
     ] {
         app.get(uri)

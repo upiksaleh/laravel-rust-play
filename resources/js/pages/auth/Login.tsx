@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 
+import { SocialLoginButtons } from '@/components/social-login-buttons';
 import { TextField } from '@/components/text-field';
 import { TextLink } from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 
-export default function Login() {
+export default function Login({ socialProviders }: { socialProviders: string[] }) {
     return (
         <Form action="/login" method="post" resetOnSuccess={['password']}>
             {({ errors, processing }) => (
@@ -44,6 +45,7 @@ export default function Login() {
                         {processing && <Spinner />}
                         Log in
                     </Button>
+                    <SocialLoginButtons providers={socialProviders} />
                     <p className="text-center text-sm text-muted-foreground">
                         Don't have an account? <TextLink href="/register">Sign up</TextLink>
                     </p>

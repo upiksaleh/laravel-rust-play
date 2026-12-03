@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 
 import { Heading } from '@/components/heading';
 import { PasswordConfirmDialog } from '@/components/password-confirm-dialog';
@@ -8,32 +8,44 @@ import { FieldGroup } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 
 export default function Password() {
+    const { hasPassword } = usePage().props.auth;
+
     return (
         <>
             <section className="flex flex-col gap-6">
-                <Heading
-                    size="section"
-                    title="Password"
-                    description="Use a long, unique password. Changing it logs you out everywhere else."
-                />
+                {hasPassword ? (
+                    <Heading
+                        size="section"
+                        title="Password"
+                        description="Use a long, unique password. Changing it logs you out everywhere else."
+                    />
+                ) : (
+                    <Heading
+                        size="section"
+                        title="Set a password"
+                        description="You signed up with another account. Set a password to also log in with your email."
+                    />
+                )}
 
                 <Form
                     action="/settings/password"
-                    method="put"
+                    method={hasPassword ? 'put' : 'post'}
                     options={{ preserveScroll: true }}
                     resetOnSuccess
                     resetOnError
                 >
                     {({ errors, processing }) => (
                         <FieldGroup className="gap-5">
-                            <TextField
-                                label="Current password"
-                                name="current_password"
-                                type="password"
-                                autoComplete="current-password"
-                                required
-                                error={errors.current_password}
-                            />
+                            {hasPassword && (
+                                <TextField
+                                    label="Current password"
+                                    name="current_password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    required
+                                    error={errors.current_password}
+                                />
+                            )}
                             <TextField
                                 label="New password"
                                 name="password"
@@ -53,7 +65,7 @@ export default function Password() {
                             <div>
                                 <Button type="submit" disabled={processing}>
                                     {processing && <Spinner />}
-                                    Update password
+                                    {hasPassword ? 'Update password' : 'Set password'}
                                 </Button>
                             </div>
                         </FieldGroup>
@@ -61,23 +73,25 @@ export default function Password() {
                 </Form>
             </section>
 
-            <section className="flex flex-col gap-4">
-                <Heading
-                    size="section"
-                    title="Other sessions"
-                    description="Log out of every other browser and device, such as a computer you no longer use."
-                />
-                <div>
-                    <PasswordConfirmDialog
-                        trigger={<Button variant="outline">Log out other sessions</Button>}
-                        title="Log out other sessions?"
-                        description="Enter your password to sign out everywhere except this browser."
-                        action="/settings/sessions"
-                        method="delete"
-                        confirmLabel="Log out other sessions"
+            {hasPassword && (
+                <section className="flex flex-col gap-4">
+                    <Heading
+                        size="section"
+                        title="Other sessions"
+                        description="Log out of every other browser and device, such as a computer you no longer use."
                     />
-                </div>
-            </section>
+                    <div>
+                        <PasswordConfirmDialog
+                            trigger={<Button variant="outline">Log out other sessions</Button>}
+                            title="Log out other sessions?"
+                            description="Enter your password to sign out everywhere except this browser."
+                            action="/settings/sessions"
+                            method="delete"
+                            confirmLabel="Log out other sessions"
+                        />
+                    </div>
+                </section>
+            )}
         </>
     );
 }

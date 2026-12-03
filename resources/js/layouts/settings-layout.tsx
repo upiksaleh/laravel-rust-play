@@ -6,14 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
-const sections = [
-    { title: 'Profile', href: '/settings/profile' },
-    { title: 'Password', href: '/settings/password' },
-    { title: 'Appearance', href: '/settings/appearance' },
-];
-
 export default function SettingsLayout({ children }: { children: ReactNode }) {
-    const path = usePage().url.split('?')[0];
+    const { url, props } = usePage();
+    const path = url.split('?')[0];
+    const sections = [
+        { title: 'Profile', href: '/settings/profile' },
+        { title: 'Password', href: '/settings/password' },
+        ...(props.features.twoFactor ? [{ title: 'Two-factor', href: '/settings/two-factor' }] : []),
+        { title: 'Appearance', href: '/settings/appearance' },
+    ];
 
     return (
         <div className="flex flex-col gap-6">

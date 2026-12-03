@@ -1,10 +1,15 @@
+use laravel::auth::social::Provider;
 use laravel::auth::{Access, Authenticatable, MustVerifyEmail, RememberToken, policy};
+use laravel::cache;
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::support::two_factor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -21,11 +26,19 @@ pub struct User {
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[default]
     pub role: Role,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
+    pub provider: Option<Provider>,
+    #[serde(skip)]
+    pub provider_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -33,6 +46,43 @@ pub struct User {
 impl User {
     pub fn is_admin(&self) -> bool {
         self.role == Role::Admin
+    }
+
+    pub fn has_password(&self) -> bool {
+        self.password.is_some()
+    }
+
+    pub fn has_two_factor(&self) -> bool {
+        self.two_factor_confirmed_at.is_some()
+    }
+
+    pub async fn verify_two_factor_code(&self, code: &str) -> laravel::Result<bool> {
+        let Some(step) = self
+            .two_factor_secret
+            .as_ref()
+            .and_then(|secret| two_factor::verify(secret, code))
+        else {
+            return Ok(false);
+        };
+
+        // A code stays valid for its whole time window, so remember each step to stop replays...
+        cache::add(&format!("two-factor:{}:{step}", self.id), true, 2.minutes()).await
+    }
+
+    pub async fn redeem_recovery_code(&mut self, code: &str) -> laravel::Result<bool> {
+        let Some(codes) = &self.two_factor_recovery_codes else {
+            return Ok(false);
+        };
+
+        let remaining: Vec<String> = codes.iter().filter(|known| *known != code).cloned().collect();
+
+        if remaining.len() == codes.len() {
+            return Ok(false);
+        }
+
+        self.update().two_factor_recovery_codes(remaining).await?;
+
+        Ok(true)
     }
 }
 
@@ -88,5 +138,13 @@ impl UserFactory {
 
     pub fn admin(self) -> Self {
         self.state(|user, _| user.role(Role::Admin))
+    }
+
+    pub fn with_two_factor(self) -> Self {
+        self.state(|user, _| {
+            user.two_factor_secret(two_factor::generate_secret())
+                .two_factor_recovery_codes(two_factor::recovery_codes())
+                .two_factor_confirmed_at(laravel::now())
+        })
     }
 }

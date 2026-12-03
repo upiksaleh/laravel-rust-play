@@ -8,6 +8,8 @@ A starter application for [Laravel for Rust](https://laravel.com/rust/docs) with
 
 - Log in, register, log out, and "remember me", with throttled login attempts
 - Password reset and email verification
+- Two-factor authentication with an authenticator app, plus one-time recovery codes
+- Log in with Google, GitHub, or Microsoft
 - Settings for profile, password, signing out other sessions, deleting the account, and light or dark appearance
 - A sidebar layout with breadcrumbs, toasts, and a persisted collapsed state
 - Admin area for administrators: user statistics and user management with search, role filter, sorting, and pagination
@@ -41,6 +43,21 @@ laravel user:promote someone@example.com
 
 With the default `MAIL_MAILER=log`, verification and password reset emails are written to the log output of `laravel dev` instead of being sent. Set up [a mailer](https://laravel.com/rust/docs/mail) before deploying.
 
+## Two-factor authentication and social login
+
+Both features are switched on and off in `.env`:
+
+```ini
+TWO_FACTOR_ENABLED=true
+SOCIAL_LOGIN_PROVIDERS=google,github
+```
+
+With `TWO_FACTOR_ENABLED=true`, users can turn on two-factor authentication under **Settings → Two-factor**. Setting it to `false` hides that page and skips the code at login, including for users who already set it up.
+
+`SOCIAL_LOGIN_PROVIDERS` lists the providers shown on the login and register pages: `google`, `github`, and `microsoft`. Leave it empty to turn social login off. Each provider also needs the client ID and secret from its developer console, such as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, with `http://localhost:8000/auth/github/callback` as the callback URL. The [social login guide](https://laravel.com/rust/docs/social-login#configuration) explains how to create these.
+
+Users who sign up through a provider have no password. They can set one under **Settings → Password**. They need a password before they can delete their account, log out other sessions, or manage two-factor authentication.
+
 ## Testing
 
 The Rust tests need the PostgreSQL database from `DATABASE_URL`, and each test runs on its own copy of it.
@@ -57,8 +74,10 @@ npm run check
 | Path | Contents |
 | --- | --- |
 | `src/routes/web.rs` | Every web route and the middleware that guards it |
-| `src/http/handlers/auth/` | Login, registration, password reset, and email verification |
-| `src/http/handlers/settings/` | Profile, password, and other-session handlers |
+| `src/http/handlers/auth/` | Login, registration, password reset, email verification, the two-factor challenge, and social login |
+| `src/http/handlers/settings/` | Profile, password, other-session, and two-factor handlers |
+| `src/config/auth.rs` | The `TWO_FACTOR_ENABLED` and `SOCIAL_LOGIN_PROVIDERS` settings |
+| `src/support/two_factor.rs` | Authenticator secrets, codes, QR codes, and recovery codes |
 | `src/http/handlers/admin/` | Admin overview and user management |
 | `src/models/user.rs` | `User`, `Role`, `UserPolicy`, and `UserFactory` |
 | `src/console/promote_user.rs` | The `user:promote` command |
